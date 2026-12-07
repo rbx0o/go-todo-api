@@ -22,11 +22,6 @@ func Run() {
 	logger.Info("logger started successfully")
 	sigCtx, sigCtxStop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer func() {
-		err := logger.Sync()
-		if err != nil {
-			err = fmt.Errorf("app stop %w", err)
-			logger.Error(err.Error())
-		}
 		sigCtxStop()
 	}()
 
@@ -50,13 +45,19 @@ func Run() {
 		<-sigCtx.Done()
 
 		err := db.Stop()
-		err = fmt.Errorf("app stop: %w", err)
 		if err != nil {
+			err = fmt.Errorf("app stop: %w", err)
 			if errors.Is(err, apperr.DBConnectionAlreadyClosed) {
 				logger.Warn(err.Error())
 			} else {
 				logger.Error(err.Error())
 			}
+		}
+
+		err = server.Stop()
+		if err != nil {
+			err = fmt.Errorf("app stop: %w", err)
+			logger.Error(err.Error())
 		}
 
 		wg.Done()

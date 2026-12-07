@@ -1,8 +1,11 @@
 package server
 
 import (
+	"context"
 	"errors"
+	"fmt"
 	"net/http"
+	"time"
 
 	"github.com/rbx0o/go-todo-api/internal/tasks/transport/handlers"
 	"go.uber.org/zap"
@@ -31,7 +34,7 @@ func (server *httpServer) Start() <-chan error {
 	chErr := make(chan error, 1)
 
 	go func() {
-		server.logger.Info("HTTP server started successfully")
+		server.logger.Info("http server started successfully")
 		err := server.server.ListenAndServe()
 		if err != nil && !errors.Is(err, http.ErrServerClosed) {
 			chErr <- err
@@ -40,4 +43,18 @@ func (server *httpServer) Start() <-chan error {
 	}()
 
 	return chErr
+}
+
+func (server *httpServer) Stop() error {
+	ctx, ctxCancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer ctxCancel()
+
+	err := server.server.Shutdown(ctx)
+	if err != nil {
+		err = fmt.Errorf("server stop failure: %w", err)
+		return err
+	}
+
+	server.logger.Info("server stopped successfully")
+	return nil
 }
