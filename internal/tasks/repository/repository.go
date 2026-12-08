@@ -74,3 +74,37 @@ func (repo *taskRepo) GetAll(ctx context.Context) (map[int64]domain.Task, error)
 
 	return tasks, nil
 }
+
+func (repo *taskRepo) CompleteTask(ctx context.Context, taskId int64) (*domain.Task, error) {
+	sqlQuery := `
+	UPDATE public.tasks
+	SET is_done = TRUE, finished_time = NOW()
+	WHERE id = $1
+	RETURNING *;
+	`
+
+	row := repo.DB.Conn.QueryRow(ctx, sqlQuery, taskId)
+	var (
+		id           int64
+		name         string
+		description  string
+		createdTime  time.Time
+		isDone       bool
+		finishedTime *time.Time
+	)
+	err := row.Scan(&id, &name, &description, &createdTime, &isDone, &finishedTime)
+
+	if err != nil {
+		return nil, err
+	}
+
+	task := domain.NewTask(
+		id,
+		name,
+		description,
+		createdTime,
+		isDone,
+		finishedTime,
+	)
+	return task, err
+}
