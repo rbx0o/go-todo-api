@@ -2,7 +2,10 @@ package service
 
 import (
 	"context"
+	"fmt"
+	"time"
 
+	"github.com/rbx0o/go-todo-api/internal/core/apperr"
 	"github.com/rbx0o/go-todo-api/internal/core/domain"
 	"github.com/rbx0o/go-todo-api/internal/tasks/repository"
 	"go.uber.org/zap"
@@ -26,4 +29,60 @@ func NewTaskService(repo repository.TaskRepoInterface, logger *zap.Logger) *task
 
 func (service *taskService) GetAll(ctx context.Context) (map[int64]domain.Task, error) {
 	return service.repo.GetAll(ctx)
+}
+
+func (service *taskService) CompleteTask(ctx context.Context, id int64) (*domain.Task, error) {
+	ctx1, ctx1Cancel := context.WithTimeout(ctx, 5*time.Second)
+	ctx2, ctx2Cancel := context.WithTimeout(ctx, 5*time.Second)
+
+	defer func() {
+		ctx1Cancel()
+		ctx2Cancel()
+	}()
+
+	isDone, err := service.repo.TaskIsDone(ctx1, id)
+	if err != nil {
+		err = fmt.Errorf("service CompleteTask: %w", err)
+		return nil, err
+	}
+
+	if isDone == true {
+		return nil, apperr.TaskAlreadyIsDone
+	}
+
+	task, err := service.repo.CompleteTask(ctx2, id)
+	if err != nil {
+		err = fmt.Errorf("service CompleteTask: %w", err)
+		return nil, err
+	}
+
+	return task, nil
+}
+
+func (service *taskService) UncompleteTask(ctx context.Context, id int64) (*domain.Task, error) {
+	ctx1, ctx1Cancel := context.WithTimeout(ctx, 5*time.Second)
+	ctx2, ctx2Cancel := context.WithTimeout(ctx, 5*time.Second)
+
+	defer func() {
+		ctx1Cancel()
+		ctx2Cancel()
+	}()
+
+	isDone, err := service.repo.TaskIsDone(ctx1, id)
+	if err != nil {
+		err = fmt.Errorf("service UncompleteTask: %w", err)
+		return nil, err
+	}
+
+	if isDone == false {
+		return nil, apperr.TaskIsNotDoneYet
+	}
+
+	task, err := service.repo.UncompleteTask(ctx2, id)
+	if err != nil {
+		err = fmt.Errorf("service UncompleteTask: %w", err)
+		return nil, err
+	}
+
+	return task, nil
 }

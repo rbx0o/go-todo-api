@@ -27,6 +27,8 @@ func New(service service.TaskServiceInterface, logger *zap.Logger) *handler {
 	}
 
 	h.mux.HandleFunc("GET /tasks", h.GetAll)
+	h.mux.HandleFunc("PATCH /tasks/complete", h.GetAll)
+	h.mux.HandleFunc("PATCH /tasks/uncomplete", h.GetAll)
 
 	return h
 }
