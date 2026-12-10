@@ -15,7 +15,7 @@ func (h *handler) GetAll(response http.ResponseWriter, request *http.Request) {
 
 	tmpTasks, err := h.service.GetAll(ctx)
 	if err != nil {
-		err = fmt.Errorf("GET /tasks handler error from service.GetAll: %w", err)
+		err = fmt.Errorf("GET /tasks handler error from service.GetAll: %w", err) // TODO: Изменить ошибку
 		h.logger.Error(err.Error())
 		http.Error(response, err.Error(), http.StatusInternalServerError)
 		return
@@ -37,7 +37,7 @@ func (h *handler) GetAll(response http.ResponseWriter, request *http.Request) {
 
 	b, err := json.MarshalIndent(tasks, "", "	")
 	if err != nil {
-		err = fmt.Errorf("GET /tasks handler error from service.GetAll: %w", err)
+		err = fmt.Errorf("GET /tasks handler error from service.GetAll: %w", err) // TODO: Изменить ошибку
 		h.logger.Error(err.Error())
 		http.Error(response, err.Error(), http.StatusInternalServerError)
 		return
@@ -46,7 +46,7 @@ func (h *handler) GetAll(response http.ResponseWriter, request *http.Request) {
 	response.WriteHeader(http.StatusOK)
 	_, err = response.Write(b)
 	if err != nil {
-		err = fmt.Errorf("GET /tasks handler error from service.GetAll: %w", err)
+		err = fmt.Errorf("GET /tasks handler error from service.GetAll: %w", err) // TODO: Изменить ошибку
 		h.logger.Error(err.Error())
 	}
 }

@@ -37,6 +37,7 @@ func (h *handler) PatchDoneTask(response http.ResponseWriter, request *http.Requ
 	if dtoTaskIsDone.IsDone {
 		task, err = h.service.CompleteTask(request.Context(), id)
 		if err != nil {
+			// TODO: Обрабатывать ещё одну ошибку отдельно
 			err = fmt.Errorf("handler PatchDoneTask complete task: %w", err)
 			h.logger.Error(err.Error())
 
@@ -46,6 +47,7 @@ func (h *handler) PatchDoneTask(response http.ResponseWriter, request *http.Requ
 	} else {
 		task, err = h.service.ReopenTask(request.Context(), id)
 		if err != nil {
+			// TODO: Обрабатывать ещё одну ошибку отдельно
 			err = fmt.Errorf("handler PatchDoneTask complete task: %w", err)
 			h.logger.Error(err.Error())
 
