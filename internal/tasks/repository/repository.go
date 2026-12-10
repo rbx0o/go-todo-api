@@ -14,7 +14,7 @@ type TaskRepoInterface interface {
 	GetAll(context.Context) (map[int64]domain.Task, error)
 	TaskIsDone(ctx context.Context, id int64) (bool, error)
 	CompleteTask(ctx context.Context, taskId int64) (*domain.Task, error)
-	UncompleteTask(ctx context.Context, taskId int64) (*domain.Task, error)
+	ReopenTask(ctx context.Context, taskId int64) (*domain.Task, error)
 }
 
 type taskRepo struct {
@@ -132,7 +132,7 @@ func (repo *taskRepo) CompleteTask(ctx context.Context, taskId int64) (*domain.T
 	return task, nil
 }
 
-func (repo *taskRepo) UncompleteTask(ctx context.Context, taskId int64) (*domain.Task, error) {
+func (repo *taskRepo) ReopenTask(ctx context.Context, taskId int64) (*domain.Task, error) {
 	sqlQuery := `
 	UPDATE public.tasks
 	SET is_done = FALSE, finished_time = NULL
@@ -152,7 +152,7 @@ func (repo *taskRepo) UncompleteTask(ctx context.Context, taskId int64) (*domain
 	err := row.Scan(&id, &name, &description, &createdTime, &isDone, &finishedTime)
 
 	if err != nil {
-		err = fmt.Errorf("repo func UncompleteTask: %w", err)
+		err = fmt.Errorf("repo func ReopenTask: %w", err)
 		return nil, err
 	}
 

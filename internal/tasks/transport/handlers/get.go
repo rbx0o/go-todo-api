@@ -2,10 +2,10 @@ package handlers
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 
 	"github.com/rbx0o/go-todo-api/internal/tasks/transport/dto"
-	"go.uber.org/zap"
 )
 
 func (h *handler) GetAll(response http.ResponseWriter, request *http.Request) {
@@ -15,10 +15,8 @@ func (h *handler) GetAll(response http.ResponseWriter, request *http.Request) {
 
 	tmpTasks, err := h.service.GetAll(ctx)
 	if err != nil {
-		h.logger.Error(
-			"GET /tasks handler error from service.GetAll",
-			zap.Error(err),
-		)
+		err = fmt.Errorf("GET /tasks handler error from service.GetAll: %w", err)
+		h.logger.Error(err.Error())
 		http.Error(response, err.Error(), http.StatusInternalServerError)
 		return
 	}
@@ -39,10 +37,8 @@ func (h *handler) GetAll(response http.ResponseWriter, request *http.Request) {
 
 	b, err := json.MarshalIndent(tasks, "", "	")
 	if err != nil {
-		h.logger.Error(
-			"GET /tasks handler error from json.MarshalIndent",
-			zap.Error(err),
-		)
+		err = fmt.Errorf("GET /tasks handler error from service.GetAll: %w", err)
+		h.logger.Error(err.Error())
 		http.Error(response, err.Error(), http.StatusInternalServerError)
 		return
 	}
@@ -50,9 +46,7 @@ func (h *handler) GetAll(response http.ResponseWriter, request *http.Request) {
 	response.WriteHeader(http.StatusOK)
 	_, err = response.Write(b)
 	if err != nil {
-		h.logger.Error(
-			"GET /tasks handler error from response.Write",
-			zap.Error(err),
-		)
+		err = fmt.Errorf("GET /tasks handler error from service.GetAll: %w", err)
+		h.logger.Error(err.Error())
 	}
 }

@@ -13,6 +13,8 @@ import (
 
 type TaskServiceInterface interface {
 	GetAll(context.Context) (map[int64]domain.Task, error)
+	CompleteTask(ctx context.Context, id int64) (*domain.Task, error)
+	ReopenTask(ctx context.Context, id int64) (*domain.Task, error)
 }
 
 type taskService struct {
@@ -59,7 +61,7 @@ func (service *taskService) CompleteTask(ctx context.Context, id int64) (*domain
 	return task, nil
 }
 
-func (service *taskService) UncompleteTask(ctx context.Context, id int64) (*domain.Task, error) {
+func (service *taskService) ReopenTask(ctx context.Context, id int64) (*domain.Task, error) {
 	ctx1, ctx1Cancel := context.WithTimeout(ctx, 5*time.Second)
 	ctx2, ctx2Cancel := context.WithTimeout(ctx, 5*time.Second)
 
@@ -70,7 +72,7 @@ func (service *taskService) UncompleteTask(ctx context.Context, id int64) (*doma
 
 	isDone, err := service.repo.TaskIsDone(ctx1, id)
 	if err != nil {
-		err = fmt.Errorf("service UncompleteTask: %w", err)
+		err = fmt.Errorf("service ReopenTask: %w", err)
 		return nil, err
 	}
 
@@ -78,9 +80,9 @@ func (service *taskService) UncompleteTask(ctx context.Context, id int64) (*doma
 		return nil, apperr.TaskIsNotDoneYet
 	}
 
-	task, err := service.repo.UncompleteTask(ctx2, id)
+	task, err := service.repo.ReopenTask(ctx2, id)
 	if err != nil {
-		err = fmt.Errorf("service UncompleteTask: %w", err)
+		err = fmt.Errorf("service ReopenTask: %w", err)
 		return nil, err
 	}
 
