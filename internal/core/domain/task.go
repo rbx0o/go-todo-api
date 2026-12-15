@@ -53,3 +53,7 @@ func (t *Task) Get() struct {
 		FinishedTime: t.finishedTime,
 	}
 }
+
+func (t *Task) IsDone() bool {
+	return t.isDone
+}

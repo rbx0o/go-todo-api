@@ -10,3 +10,7 @@ type Task struct {
 	IsDone       bool       `json:"is_done"`
 	FinishedTime *time.Time `json:"finished_time"`
 }
+
+type TaskIsDone struct {
+	IsDone bool `json:"is_done"`
+}
