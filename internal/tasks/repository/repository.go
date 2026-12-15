@@ -16,6 +16,7 @@ type TaskRepoInterface interface {
 	CompleteTask(ctx context.Context, taskId int64) (*domain.Task, error)
 	ReopenTask(ctx context.Context, taskId int64) (*domain.Task, error)
 	AddTask(ctx context.Context, nameTask string, descriptionTask string, createdTimeTask time.Time) (*domain.Task, error)
+	DeleteTask(ctx context.Context, idTask int64) (*domain.Task, error)
 }
 
 type taskRepo struct {
@@ -188,6 +189,40 @@ func (repo *taskRepo) AddTask(ctx context.Context, nameTask string, descriptionT
 
 	if err != nil {
 		err = fmt.Errorf("repo func AddTask: %w", err)
+		return nil, err
+	}
+
+	returningTask := domain.NewTask(
+		id,
+		name,
+		description,
+		createdTime,
+		isDone,
+		finishedTime,
+	)
+	return returningTask, nil
+}
+
+func (repo *taskRepo) DeleteTask(ctx context.Context, idTask int64) (*domain.Task, error) {
+	sqlQuery := `
+	DELETE FROM public.tasks
+	WHERE id = $1
+	RETURNING id, name, description, created_time, is_done, finished_time
+	`
+
+	row := repo.DB.Conn.QueryRow(ctx, sqlQuery, idTask)
+	var (
+		id           int64
+		name         string
+		description  string
+		createdTime  time.Time
+		isDone       bool
+		finishedTime *time.Time
+	)
+	err := row.Scan(&id, &name, &description, &createdTime, &isDone, &finishedTime)
+
+	if err != nil {
+		err = fmt.Errorf("repo func DeleteTask: %w", err)
 		return nil, err
 	}
 
