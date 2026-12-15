@@ -15,6 +15,7 @@ type TaskRepoInterface interface {
 	TaskIsDone(ctx context.Context, id int64) (bool, error)
 	CompleteTask(ctx context.Context, taskId int64) (*domain.Task, error)
 	ReopenTask(ctx context.Context, taskId int64) (*domain.Task, error)
+	AddTask(ctx context.Context, nameTask string, descriptionTask string, createdTimeTask time.Time) (*domain.Task, error)
 }
 
 type taskRepo struct {
@@ -102,7 +103,7 @@ func (repo *taskRepo) CompleteTask(ctx context.Context, taskId int64) (*domain.T
 	UPDATE public.tasks
 	SET is_done = TRUE, finished_time = NOW()
 	WHERE id = $1
-	RETURNING *
+	RETURNING id, name, description, created_time, is_done, finished_time
 	`
 
 	row := repo.DB.Conn.QueryRow(ctx, sqlQuery, taskId)
@@ -137,7 +138,7 @@ func (repo *taskRepo) ReopenTask(ctx context.Context, taskId int64) (*domain.Tas
 	UPDATE public.tasks
 	SET is_done = FALSE, finished_time = NULL
 	WHERE id = $1
-	RETURNING *
+	RETURNING id, name, description, created_time, is_done, finished_time
 	`
 
 	row := repo.DB.Conn.QueryRow(ctx, sqlQuery, taskId)
@@ -165,4 +166,38 @@ func (repo *taskRepo) ReopenTask(ctx context.Context, taskId int64) (*domain.Tas
 		finishedTime,
 	)
 	return task, nil
+}
+
+func (repo *taskRepo) AddTask(ctx context.Context, nameTask string, descriptionTask string, createdTimeTask time.Time) (*domain.Task, error) {
+	sqlQuery := `
+	INSERT INTO public.tasks (name, description, created_time)
+	VALUES ($1, $2, $3)
+	RETURNING id, name, description, created_time, is_done, finished_time
+	`
+
+	row := repo.DB.Conn.QueryRow(ctx, sqlQuery, nameTask, descriptionTask, createdTimeTask)
+	var (
+		id           int64
+		name         string
+		description  string
+		createdTime  time.Time
+		isDone       bool
+		finishedTime *time.Time
+	)
+	err := row.Scan(&id, &name, &description, &createdTime, &isDone, &finishedTime)
+
+	if err != nil {
+		err = fmt.Errorf("repo func AddTask: %w", err)
+		return nil, err
+	}
+
+	returningTask := domain.NewTask(
+		id,
+		name,
+		description,
+		createdTime,
+		isDone,
+		finishedTime,
+	)
+	return returningTask, nil
 }
