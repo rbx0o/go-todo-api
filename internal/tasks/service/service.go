@@ -15,6 +15,7 @@ type TaskServiceInterface interface {
 	GetAll(context.Context) (map[int64]domain.Task, error)
 	CompleteTask(ctx context.Context, id int64) (*domain.Task, error)
 	ReopenTask(ctx context.Context, id int64) (*domain.Task, error)
+	AddTask(ctx context.Context, nameTask string, descriptionTask string, createdTimeTask time.Time) (*domain.Task, error)
 }
 
 type taskService struct {
@@ -87,4 +88,8 @@ func (service *taskService) ReopenTask(ctx context.Context, id int64) (*domain.T
 	}
 
 	return task, nil
+}
+
+func (service *taskService) AddTask(ctx context.Context, nameTask string, descriptionTask string, createdTimeTask time.Time) (*domain.Task, error) {
+	return service.repo.AddTask(ctx, nameTask, descriptionTask, createdTimeTask)
 }

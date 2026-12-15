@@ -14,3 +14,9 @@ type Task struct {
 type TaskIsDone struct {
 	IsDone bool `json:"is_done"`
 }
+
+type TaskToAdd struct {
+	Name        string    `json:"name"`
+	Description string    `json:"description"`
+	CreatedTime time.Time `json:"created_time"`
+}
