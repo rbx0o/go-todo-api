@@ -16,7 +16,7 @@ func (h *handler) PatchDoneTask(response http.ResponseWriter, request *http.Requ
 
 	id, err := strconv.ParseInt(request.PathValue("id"), 10, 64)
 	if err != nil {
-		err = fmt.Errorf("handler PatchDoneTask convert id to int64 error: %w")
+		err = fmt.Errorf("handler PatchDoneTask convert id to int64 error: %w", err)
 		h.logger.Error(err.Error())
 
 		http.Error(response, err.Error(), http.StatusInternalServerError)
