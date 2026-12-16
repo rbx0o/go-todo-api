@@ -22,11 +22,11 @@ func CreateConnection(logger *zap.Logger) (*DataBase, error) {
 	conn, err := pgx.Connect(ctx, os.Getenv("CONN_STRING"))
 
 	if err != nil {
-		err = fmt.Errorf("connect to PostgreSQL:  %w", err)
+		err = fmt.Errorf("failed to connect database: %w", err)
 		return &DataBase{}, err
 	}
 
-	logger.Info("connection to database created successfully")
+	logger.Info("database created")
 
 	if err = conn.Ping(ctx); err != nil {
 		err = fmt.Errorf("ping database: %w", err)
@@ -46,11 +46,11 @@ func (db *DataBase) Stop() error {
 	if !db.Conn.IsClosed() {
 		err := db.Conn.Close(ctx)
 		if err != nil {
-			err = fmt.Errorf("database connection close: %w", err)
+			err = fmt.Errorf("database connection closed: %w", err)
 			return err
 		}
 
-		db.logger.Info("database stopped successfully")
+		db.logger.Info("database stopped")
 		return nil
 	} else {
 		return apperr.DBConnectionAlreadyClosed

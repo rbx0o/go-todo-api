@@ -11,8 +11,8 @@ import (
 )
 
 func (h *handler) PatchDoneTask(response http.ResponseWriter, request *http.Request) {
-	h.logger.Info("start PATCH /tasks/ endpoint")
-	defer h.logger.Info("end PATCH /tasks/ endpoint")
+	h.logger.Info("PATCH /tasks started")
+	defer h.logger.Info("end PATCH /tasks finished")
 
 	id, err := strconv.ParseInt(request.PathValue("id"), 10, 64)
 	if err != nil {

@@ -9,13 +9,13 @@ import (
 )
 
 func (h *handler) GetAll(response http.ResponseWriter, request *http.Request) {
-	h.logger.Info("start GET /tasks endpoint")
-	defer h.logger.Info("end GET /tasks endpoint")
+	h.logger.Info("GET /tasks started")
+	defer h.logger.Info("GET /tasks finished")
 	ctx := request.Context()
 
 	tmpTasks, err := h.service.GetAll(ctx)
 	if err != nil {
-		err = fmt.Errorf("GET /tasks handler error from service.GetAll: %w", err) // FIXME: Изменить ошибку
+		err = fmt.Errorf("GET /tasks failed: %w", err)
 		h.logger.Error(err.Error())
 		http.Error(response, err.Error(), http.StatusInternalServerError)
 		return
@@ -37,7 +37,7 @@ func (h *handler) GetAll(response http.ResponseWriter, request *http.Request) {
 
 	b, err := json.MarshalIndent(tasks, "", "	")
 	if err != nil {
-		err = fmt.Errorf("GET /tasks handler error from service.GetAll: %w", err) // FIXME: Изменить ошибку
+		err = fmt.Errorf("GET /tasks encode JSON failed: %w", err)
 		h.logger.Error(err.Error())
 		http.Error(response, err.Error(), http.StatusInternalServerError)
 		return
@@ -46,7 +46,8 @@ func (h *handler) GetAll(response http.ResponseWriter, request *http.Request) {
 	response.WriteHeader(http.StatusOK)
 	_, err = response.Write(b)
 	if err != nil {
-		err = fmt.Errorf("GET /tasks handler error from service.GetAll: %w", err) // FIXME: Изменить ошибку
+		err = fmt.Errorf("GET /tasks write response failed: %w", err)
 		h.logger.Error(err.Error())
+		return
 	}
 }

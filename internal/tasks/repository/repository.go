@@ -39,10 +39,7 @@ func (repo *taskRepo) GetAll(ctx context.Context) (map[int64]domain.Task, error)
 
 	rows, err := repo.DB.Conn.Query(ctx, sqlQuery)
 	if err != nil {
-		repo.logger.Error(
-			"SQL query error",
-			zap.Error(err),
-		)
+		err = fmt.Errorf("failed to get all tasks: %w", err)
 		return nil, err
 	}
 	defer rows.Close()
@@ -71,10 +68,7 @@ func (repo *taskRepo) GetAll(ctx context.Context) (map[int64]domain.Task, error)
 	}
 
 	if err := rows.Err(); err != nil {
-		repo.logger.Error(
-			"SQL query error",
-			zap.Error(err),
-		)
+		err = fmt.Errorf("failed to get all tasks: %w", err)
 		return nil, err
 	}
 
@@ -92,7 +86,7 @@ func (repo *taskRepo) TaskIsDone(ctx context.Context, id int64) (bool, error) {
 	var isDone bool
 	err := row.Scan(&isDone)
 	if err != nil {
-		err = fmt.Errorf("repo func TaskIsDone: %w", err)
+		err = fmt.Errorf("failed to scan isDone: %w", err)
 		return false, err
 	}
 

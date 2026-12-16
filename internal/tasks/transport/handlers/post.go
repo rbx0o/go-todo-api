@@ -9,8 +9,8 @@ import (
 )
 
 func (h *handler) AddTask(response http.ResponseWriter, request *http.Request) {
-	h.logger.Info("start POST /tasks endpoint")
-	defer h.logger.Info("end POST /tasks endpoint")
+	h.logger.Info("POST /tasks started")
+	defer h.logger.Info("end POST /tasks finished")
 
 	var dtoTaskToAdd dto.TaskToAdd
 	err := json.NewDecoder(request.Body).Decode(&dtoTaskToAdd)

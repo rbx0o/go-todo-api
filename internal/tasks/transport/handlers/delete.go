@@ -10,8 +10,8 @@ import (
 )
 
 func (h *handler) DeleteTask(response http.ResponseWriter, request *http.Request) {
-	h.logger.Info("start DELETE /tasks endpoint")
-	defer h.logger.Info("end DELETE /tasks endpoint")
+	h.logger.Info("DELETE /tasks started")
+	defer h.logger.Info("DELETE /tasks finished")
 
 	id, err := strconv.ParseInt(request.PathValue("id"), 10, 64)
 	if err != nil {
