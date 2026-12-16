@@ -2,55 +2,60 @@ package handlers
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"strconv"
 
+	"github.com/rbx0o/go-todo-api/internal/core/apperr"
 	"github.com/rbx0o/go-todo-api/internal/core/domain"
 	"github.com/rbx0o/go-todo-api/internal/tasks/transport/dto"
 )
 
 func (h *handler) PatchDoneTask(response http.ResponseWriter, request *http.Request) {
 	h.logger.Info("PATCH /tasks started")
-	defer h.logger.Info("end PATCH /tasks finished")
+	defer h.logger.Info("PATCH /tasks finished")
 
 	id, err := strconv.ParseInt(request.PathValue("id"), 10, 64)
 	if err != nil {
-		err = fmt.Errorf("handler PatchDoneTask convert id to int64 error: %w", err)
+		err = fmt.Errorf("PATCH /tasks failed to fetch id: %w", err)
 		h.logger.Error(err.Error())
-
-		http.Error(response, err.Error(), http.StatusInternalServerError)
+		http.Error(response, err.Error(), http.StatusBadRequest)
 		return
 	}
 
 	var dtoTaskIsDone dto.TaskIsDone
-	err = json.NewDecoder(request.Body).Decode(&dtoTaskIsDone)
+	decoder := json.NewDecoder(request.Body)
+	decoder.DisallowUnknownFields()
+	err = decoder.Decode(&dtoTaskIsDone)
 	if err != nil {
-		err = fmt.Errorf("handler PatchDoneTask parse from body: %w", err)
+		err = fmt.Errorf("PATCH /tasks decode JSON body failed: %w", err)
 		h.logger.Error(err.Error())
-
-		http.Error(response, err.Error(), http.StatusInternalServerError)
+		http.Error(response, err.Error(), http.StatusBadRequest)
 		return
 	}
 
 	var task *domain.Task
-	if dtoTaskIsDone.IsDone {
-		task, err = h.service.CompleteTask(request.Context(), id)
-		if err != nil {
-			// TODO: Обрабатывать ещё одну ошибку отдельно
-			err = fmt.Errorf("handler PatchDoneTask complete task: %w", err)
-			h.logger.Error(err.Error())
-
+	task, err = h.service.UpdateDoneTask(request.Context(), id, dtoTaskIsDone.IsDone)
+	if err != nil {
+		if errors.Is(err, apperr.TaskAlreadyIsDone) {
+			err = fmt.Errorf("PATCH /tasks failed to complete task: %w", err)
+			h.logger.Warn(err.Error())
+			http.Error(response, err.Error(), http.StatusBadRequest)
+			return
+		} else if errors.Is(err, apperr.TaskIsNotDoneYet) {
+			err = fmt.Errorf("PATCH /tasks failed to reopen task: %w", err)
+			h.logger.Warn(err.Error())
+			http.Error(response, err.Error(), http.StatusBadRequest)
+			return
+		} else if errors.Is(err, apperr.UnexpectedError) {
+			err = fmt.Errorf("PATCH /tasks failed: %w", err)
+			h.logger.Warn(err.Error())
 			http.Error(response, err.Error(), http.StatusInternalServerError)
 			return
-		}
-	} else {
-		task, err = h.service.ReopenTask(request.Context(), id)
-		if err != nil {
-			// TODO: Обрабатывать ещё одну ошибку отдельно
-			err = fmt.Errorf("handler PatchDoneTask complete task: %w", err)
-			h.logger.Error(err.Error())
-
+		} else {
+			err = fmt.Errorf("PATCH /tasks failed: %w", err)
+			h.logger.Warn(err.Error())
 			http.Error(response, err.Error(), http.StatusInternalServerError)
 			return
 		}
@@ -68,12 +73,17 @@ func (h *handler) PatchDoneTask(response http.ResponseWriter, request *http.Requ
 
 	b, err := json.MarshalIndent(dtoTask, "", "	")
 	if err != nil {
-		err = fmt.Errorf("handler PatchDoneTask json convert: %w", err)
+		err = fmt.Errorf("PATCH /tasks encode JSON failed: %w", err)
 		h.logger.Error(err.Error())
-
 		http.Error(response, err.Error(), http.StatusInternalServerError)
 		return
 	}
+
 	response.WriteHeader(http.StatusOK)
-	response.Write(b)
+	_, err = response.Write(b)
+	if err != nil {
+		err = fmt.Errorf("PATCH /tasks write response failed: %w", err)
+		h.logger.Error(err.Error())
+		return
+	}
 }

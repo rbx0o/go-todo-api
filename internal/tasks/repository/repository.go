@@ -113,7 +113,7 @@ func (repo *taskRepo) CompleteTask(ctx context.Context, taskId int64) (*domain.T
 	err := row.Scan(&id, &name, &description, &createdTime, &isDone, &finishedTime)
 
 	if err != nil {
-		err = fmt.Errorf("repo func CompleteTask: %w", err)
+		err = fmt.Errorf("failed to update task: %w", err)
 		return nil, err
 	}
 
@@ -148,7 +148,7 @@ func (repo *taskRepo) ReopenTask(ctx context.Context, taskId int64) (*domain.Tas
 	err := row.Scan(&id, &name, &description, &createdTime, &isDone, &finishedTime)
 
 	if err != nil {
-		err = fmt.Errorf("repo func ReopenTask: %w", err)
+		err = fmt.Errorf("failed to update task: %w", err)
 		return nil, err
 	}
 

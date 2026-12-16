@@ -34,7 +34,7 @@ func (server *httpServer) Start() <-chan error {
 	chErr := make(chan error, 1)
 
 	go func() {
-		server.logger.Info("http server started successfully")
+		server.logger.Info("http server started")
 		err := server.server.ListenAndServe()
 		if err != nil && !errors.Is(err, http.ErrServerClosed) {
 			chErr <- err
@@ -51,10 +51,10 @@ func (server *httpServer) Stop() error {
 
 	err := server.server.Shutdown(ctx)
 	if err != nil {
-		err = fmt.Errorf("server stop failure: %w", err)
+		err = fmt.Errorf("failed to stop http server: %w", err)
 		return err
 	}
 
-	server.logger.Info("server stopped successfully")
+	server.logger.Info("http server stopped")
 	return nil
 }

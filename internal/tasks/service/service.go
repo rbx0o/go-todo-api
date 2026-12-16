@@ -2,7 +2,6 @@ package service
 
 import (
 	"context"
-	"fmt"
 	"time"
 
 	"github.com/rbx0o/go-todo-api/internal/core/apperr"
@@ -13,8 +12,7 @@ import (
 
 type TaskServiceInterface interface {
 	GetAll(context.Context) (map[int64]domain.Task, error)
-	CompleteTask(ctx context.Context, id int64) (*domain.Task, error)
-	ReopenTask(ctx context.Context, id int64) (*domain.Task, error)
+	UpdateDoneTask(ctx context.Context, id int64, isDoneOut bool) (*domain.Task, error)
 	AddTask(ctx context.Context, nameTask string, descriptionTask string, createdTimeTask time.Time) (*domain.Task, error)
 	DeleteTask(ctx context.Context, id int64) (*domain.Task, error)
 }
@@ -35,60 +33,34 @@ func (service *taskService) GetAll(ctx context.Context) (map[int64]domain.Task, 
 	return service.repo.GetAll(ctx)
 }
 
-func (service *taskService) CompleteTask(ctx context.Context, id int64) (*domain.Task, error) {
-	ctx1, ctx1Cancel := context.WithTimeout(ctx, 5*time.Second)
-	ctx2, ctx2Cancel := context.WithTimeout(ctx, 5*time.Second)
+func (service *taskService) UpdateDoneTask(ctx context.Context, id int64, isDoneOut bool) (*domain.Task, error) {
+	ctxCheck, ctxCheckCancel := context.WithTimeout(ctx, 5*time.Second)
+	ctxMain, ctxMainCancel := context.WithTimeout(ctx, 5*time.Second)
 
 	defer func() {
-		ctx1Cancel()
-		ctx2Cancel()
+		ctxCheckCancel()
+		ctxMainCancel()
 	}()
 
-	isDone, err := service.repo.TaskIsDone(ctx1, id)
+	isDone, err := service.repo.TaskIsDone(ctxCheck, id)
 	if err != nil {
-		err = fmt.Errorf("service CompleteTask: %w", err)
 		return nil, err
 	}
 
-	if isDone == true {
-		return nil, apperr.TaskAlreadyIsDone
+	switch isDoneOut {
+	case true:
+		if isDone == isDoneOut {
+			return nil, apperr.TaskAlreadyIsDone
+		}
+		return service.repo.CompleteTask(ctxMain, id)
+	case false:
+		if isDone == isDoneOut {
+			return nil, apperr.TaskIsNotDoneYet
+		}
+		return service.repo.ReopenTask(ctxMain, id)
+	default:
+		return nil, apperr.UnexpectedError
 	}
-
-	task, err := service.repo.CompleteTask(ctx2, id)
-	if err != nil {
-		err = fmt.Errorf("service CompleteTask: %w", err)
-		return nil, err
-	}
-
-	return task, nil
-}
-
-func (service *taskService) ReopenTask(ctx context.Context, id int64) (*domain.Task, error) {
-	ctx1, ctx1Cancel := context.WithTimeout(ctx, 5*time.Second)
-	ctx2, ctx2Cancel := context.WithTimeout(ctx, 5*time.Second)
-
-	defer func() {
-		ctx1Cancel()
-		ctx2Cancel()
-	}()
-
-	isDone, err := service.repo.TaskIsDone(ctx1, id)
-	if err != nil {
-		err = fmt.Errorf("service ReopenTask: %w", err)
-		return nil, err
-	}
-
-	if isDone == false {
-		return nil, apperr.TaskIsNotDoneYet
-	}
-
-	task, err := service.repo.ReopenTask(ctx2, id)
-	if err != nil {
-		err = fmt.Errorf("service ReopenTask: %w", err)
-		return nil, err
-	}
-
-	return task, nil
 }
 
 func (service *taskService) AddTask(ctx context.Context, nameTask string, descriptionTask string, createdTimeTask time.Time) (*domain.Task, error) {

@@ -11,9 +11,8 @@ import (
 func (h *handler) GetAll(response http.ResponseWriter, request *http.Request) {
 	h.logger.Info("GET /tasks started")
 	defer h.logger.Info("GET /tasks finished")
-	ctx := request.Context()
 
-	tmpTasks, err := h.service.GetAll(ctx)
+	tmpTasks, err := h.service.GetAll(request.Context())
 	if err != nil {
 		err = fmt.Errorf("GET /tasks failed: %w", err)
 		h.logger.Error(err.Error())
