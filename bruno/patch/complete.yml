@@ -1,0 +1,22 @@
+info:
+  name: complete
+  type: http
+  seq: 1
+
+http:
+  method: PATCH
+  url: "{{baseUrl}}/tasks/25"
+  body:
+    type: json
+    data: |-
+      {
+        "is_done": true
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
