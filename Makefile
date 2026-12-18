@@ -10,8 +10,22 @@ migrations-up-one:
 migrations-down-all:
 	goose down
 
-build:
-	go build -o ./bin/exe ./cmd/api/main.go
+app-build:
+	go build \ 
+		-o ./bin/exe \
+		./cmd/api/main.go
 
-run:
+app-run:
 	./bin/exe
+
+docker-build:
+	docker build -t go-todo-api:latest .
+
+docker-compose-build:
+	docker compose build
+
+docker-compose-up:
+	docker compose up -d
+
+docker-compose-up-build:
+	docker compose up -d
