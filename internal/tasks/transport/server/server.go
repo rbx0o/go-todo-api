@@ -5,8 +5,11 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"os"
+	"strings"
 	"time"
 
+	"github.com/rbx0o/go-todo-api/internal/core/apperr"
 	"github.com/rbx0o/go-todo-api/internal/tasks/transport/handlers"
 	"go.uber.org/zap"
 )
@@ -17,7 +20,13 @@ type httpServer struct {
 	logger  *zap.Logger
 }
 
-func New(addr string, handler handlers.HandlerInterface, logger *zap.Logger) *httpServer {
+func New(handler handlers.HandlerInterface, logger *zap.Logger) (*httpServer, error) {
+	addr := os.Getenv("HTTP_ADDR")
+	if strings.TrimSpace(addr) == "" {
+		err := fmt.Errorf("%w: HTTP_ADDR", apperr.EnvMustNotBeEmpty)
+		return &httpServer{}, err
+	}
+
 	server := http.Server{
 		Addr:    addr,
 		Handler: handler.GetMux(),
@@ -27,7 +36,7 @@ func New(addr string, handler handlers.HandlerInterface, logger *zap.Logger) *ht
 		handler: handler,
 		server:  &server,
 		logger:  logger,
-	}
+	}, nil
 }
 
 func (server *httpServer) Start() <-chan error {

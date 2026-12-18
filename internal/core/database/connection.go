@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -19,17 +20,23 @@ type DataBase struct {
 func CreateConnection(logger *zap.Logger) (*DataBase, error) {
 	ctx, ctxCancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer ctxCancel()
-	conn, err := pgx.Connect(ctx, os.Getenv("CONN_STRING"))
+
+	connStr := os.Getenv("CONN_STRING")
+	if strings.TrimSpace(connStr) == "" {
+		err := fmt.Errorf("%w: CONN_STRING", apperr.EnvMustNotBeEmpty)
+		return &DataBase{}, err
+	}
+	conn, err := pgx.Connect(ctx, connStr)
 
 	if err != nil {
-		err = fmt.Errorf("failed to connect database: %w", err)
+		err = fmt.Errorf("failed to connect db: %w", err)
 		return &DataBase{}, err
 	}
 
-	logger.Info("database created")
+	logger.Info("db connected")
 
 	if err = conn.Ping(ctx); err != nil {
-		err = fmt.Errorf("ping database: %w", err)
+		err = fmt.Errorf("failed to ping db: %w", err)
 		return &DataBase{}, err
 	}
 
@@ -46,11 +53,11 @@ func (db *DataBase) Stop() error {
 	if !db.Conn.IsClosed() {
 		err := db.Conn.Close(ctx)
 		if err != nil {
-			err = fmt.Errorf("database connection closed: %w", err)
+			err = fmt.Errorf("failed to close db connection: %w", err)
 			return err
 		}
 
-		db.logger.Info("database stopped")
+		db.logger.Info("db stopped")
 		return nil
 	} else {
 		return apperr.DBConnectionAlreadyClosed

@@ -2,9 +2,12 @@ package repository
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+	"github.com/rbx0o/go-todo-api/internal/core/apperr"
 	"github.com/rbx0o/go-todo-api/internal/core/database"
 	"github.com/rbx0o/go-todo-api/internal/core/domain"
 	"go.uber.org/zap"
@@ -85,7 +88,10 @@ func (repo *taskRepo) TaskIsDone(ctx context.Context, id int64) (bool, error) {
 	row := repo.DB.Conn.QueryRow(ctx, sqlQuery, id)
 	var isDone bool
 	err := row.Scan(&isDone)
-	if err != nil {
+	if errors.Is(err, pgx.ErrNoRows) {
+		err = fmt.Errorf("%w: %w", apperr.TaskNotFound, err)
+		return false, err
+	} else if err != nil {
 		err = fmt.Errorf("failed to scan isDone: %w", err)
 		return false, err
 	}
@@ -112,7 +118,10 @@ func (repo *taskRepo) CompleteTask(ctx context.Context, taskId int64) (*domain.T
 	)
 	err := row.Scan(&id, &name, &description, &createdTime, &isDone, &finishedTime)
 
-	if err != nil {
+	if errors.Is(err, pgx.ErrNoRows) {
+		err = fmt.Errorf("%w: %w", apperr.TaskNotFound, err)
+		return nil, err
+	} else if err != nil {
 		err = fmt.Errorf("failed to update task: %w", err)
 		return nil, err
 	}
@@ -147,7 +156,10 @@ func (repo *taskRepo) ReopenTask(ctx context.Context, taskId int64) (*domain.Tas
 	)
 	err := row.Scan(&id, &name, &description, &createdTime, &isDone, &finishedTime)
 
-	if err != nil {
+	if errors.Is(err, pgx.ErrNoRows) {
+		err = fmt.Errorf("%w: %w", apperr.TaskNotFound, err)
+		return nil, err
+	} else if err != nil {
 		err = fmt.Errorf("failed to update task: %w", err)
 		return nil, err
 	}
@@ -182,7 +194,7 @@ func (repo *taskRepo) AddTask(ctx context.Context, nameTask string, descriptionT
 	err := row.Scan(&id, &name, &description, &createdTime, &isDone, &finishedTime)
 
 	if err != nil {
-		err = fmt.Errorf("repo func AddTask: %w", err)
+		err = fmt.Errorf("failed to insert task: %w", err)
 		return nil, err
 	}
 
@@ -215,8 +227,11 @@ func (repo *taskRepo) DeleteTask(ctx context.Context, idTask int64) (*domain.Tas
 	)
 	err := row.Scan(&id, &name, &description, &createdTime, &isDone, &finishedTime)
 
-	if err != nil {
-		err = fmt.Errorf("repo func DeleteTask: %w", err)
+	if errors.Is(err, pgx.ErrNoRows) {
+		err = fmt.Errorf("%w: %w", apperr.TaskNotFound, err)
+		return nil, err
+	} else if err != nil {
+		err = fmt.Errorf("failed to delete task: %w", err)
 		return nil, err
 	}
 

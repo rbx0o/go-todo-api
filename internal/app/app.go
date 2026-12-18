@@ -28,7 +28,7 @@ func Run() {
 	db, err := database.CreateConnection(logger)
 
 	if err != nil {
-		err = fmt.Errorf("app run: %w", err)
+		err = fmt.Errorf("failed to start app: %w", err)
 		logger.Error(err.Error())
 		return
 	}
@@ -36,7 +36,13 @@ func Run() {
 	repo := repository.NewTaskRepo(db, logger)
 	service := service.NewTaskService(repo, logger)
 	handler := handlers.New(service, logger)
-	server := server.New("localhost:8080", handler, logger)
+
+	server, err := server.New(handler, logger)
+	if err != nil {
+		err = fmt.Errorf("failed to start app: %w", err)
+		logger.Error(err.Error())
+		return
+	}
 	errCh := server.Start()
 
 	wg := sync.WaitGroup{}
@@ -46,7 +52,7 @@ func Run() {
 
 		err := db.Stop()
 		if err != nil {
-			err = fmt.Errorf("app stop: %w", err)
+			err = fmt.Errorf("failed to stop app: %w", err)
 			if errors.Is(err, apperr.DBConnectionAlreadyClosed) {
 				logger.Warn(err.Error())
 			} else {
@@ -56,7 +62,7 @@ func Run() {
 
 		err = server.Stop()
 		if err != nil {
-			err = fmt.Errorf("app stop: %w", err)
+			err = fmt.Errorf("failed to stop app: %w", err)
 			logger.Error(err.Error())
 		}
 

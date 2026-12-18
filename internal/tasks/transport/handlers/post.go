@@ -10,25 +10,23 @@ import (
 
 func (h *handler) AddTask(response http.ResponseWriter, request *http.Request) {
 	h.logger.Info("POST /tasks started")
-	defer h.logger.Info("end POST /tasks finished")
+	defer h.logger.Info("POST /tasks finished")
 
 	var dtoTaskToAdd dto.TaskToAdd
-	err := json.NewDecoder(request.Body).Decode(&dtoTaskToAdd)
+	decoder := json.NewDecoder(request.Body)
+	decoder.DisallowUnknownFields()
+	err := decoder.Decode(&dtoTaskToAdd)
 	if err != nil {
-		err = fmt.Errorf("handler AddTask parse from body: %w", err)
+		err = fmt.Errorf("POST /tasks decode JSON body failed: %w", err)
 		h.logger.Error(err.Error())
-
-		http.Error(response, err.Error(), http.StatusInternalServerError)
+		http.Error(response, err.Error(), http.StatusBadRequest)
 		return
 	}
 
-	ctx := request.Context()
-
-	task, err := h.service.AddTask(ctx, dtoTaskToAdd.Name, dtoTaskToAdd.Description, dtoTaskToAdd.CreatedTime)
+	task, err := h.service.AddTask(request.Context(), dtoTaskToAdd.Name, dtoTaskToAdd.Description, dtoTaskToAdd.CreatedTime)
 	if err != nil {
-		err = fmt.Errorf("handler AddTask complete task: %w", err)
+		err = fmt.Errorf("POST /tasks failed: %w", err)
 		h.logger.Error(err.Error())
-
 		http.Error(response, err.Error(), http.StatusInternalServerError)
 		return
 	}
@@ -45,12 +43,17 @@ func (h *handler) AddTask(response http.ResponseWriter, request *http.Request) {
 
 	b, err := json.MarshalIndent(dtoTask, "", "	")
 	if err != nil {
-		err = fmt.Errorf("handler AddTask json convert: %w", err)
+		err = fmt.Errorf("POST /tasks encode JSON failed: %w", err)
 		h.logger.Error(err.Error())
-
 		http.Error(response, err.Error(), http.StatusInternalServerError)
 		return
 	}
+
 	response.WriteHeader(http.StatusOK)
-	response.Write(b)
+	_, err = response.Write(b)
+	if err != nil {
+		err = fmt.Errorf("POST /tasks write response failed: %w", err)
+		h.logger.Error(err.Error())
+		return
+	}
 }

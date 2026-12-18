@@ -38,22 +38,28 @@ func (h *handler) PatchDoneTask(response http.ResponseWriter, request *http.Requ
 	var task *domain.Task
 	task, err = h.service.UpdateDoneTask(request.Context(), id, dtoTaskIsDone.IsDone)
 	if err != nil {
-		if errors.Is(err, apperr.TaskAlreadyIsDone) {
+		switch {
+		case errors.Is(err, apperr.TaskAlreadyIsDone):
 			err = fmt.Errorf("PATCH /tasks failed to complete task: %w", err)
 			h.logger.Warn(err.Error())
 			http.Error(response, err.Error(), http.StatusBadRequest)
 			return
-		} else if errors.Is(err, apperr.TaskIsNotDoneYet) {
+		case errors.Is(err, apperr.TaskIsNotDoneYet):
 			err = fmt.Errorf("PATCH /tasks failed to reopen task: %w", err)
 			h.logger.Warn(err.Error())
 			http.Error(response, err.Error(), http.StatusBadRequest)
 			return
-		} else if errors.Is(err, apperr.UnexpectedError) {
+		case errors.Is(err, apperr.UnexpectedError):
 			err = fmt.Errorf("PATCH /tasks failed: %w", err)
 			h.logger.Warn(err.Error())
 			http.Error(response, err.Error(), http.StatusInternalServerError)
 			return
-		} else {
+		case errors.Is(err, apperr.TaskNotFound):
+			err = fmt.Errorf("PATCH /tasks failed to find task: %w", err)
+			h.logger.Warn(err.Error())
+			http.Error(response, err.Error(), http.StatusNotFound)
+			return
+		default:
 			err = fmt.Errorf("PATCH /tasks failed: %w", err)
 			h.logger.Warn(err.Error())
 			http.Error(response, err.Error(), http.StatusInternalServerError)
