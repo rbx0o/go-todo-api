@@ -9,3 +9,9 @@ migrations-up-one:
 
 migrations-down-all:
 	goose down
+
+build:
+	go build -o ./bin/exe ./cmd/api/main.go
+
+run:
+	./bin/exe
